@@ -61,6 +61,7 @@ export function ChatProvider({children}: any){
         setCurrent(item);
         setMessages([]);
         setMembers([]);
+        setOwner(""); 
         setHasMore(false);
         setOnline(false);
         setError("");
@@ -98,7 +99,6 @@ export function ChatProvider({children}: any){
             onEvent("GET_USER_LIST", (res)=>{
                 if(res.status === "success"){
                     setConversations(res.data);
-                    console.log(JSON.stringify(res, null, 2));
                 }
             }),
             onEvent("CHECK_USER_EXIST", (res)=>{
@@ -149,7 +149,6 @@ export function ChatProvider({children}: any){
                 }
             }),
             onEvent("GET_ROOM_CHAT_MES", (res)=>{
-                const me = userRef.current;
                 const cur = currentRef.current;
                 if(!cur || cur.type !== 1){
                     return;
@@ -199,11 +198,11 @@ export function ChatProvider({children}: any){
                             inside = cur.type === 0 && ((m.name === cur.name && m.to === me) || (m.name === me && m.to === cur.name));
                         }
                     }
-                    if(inside){
+                     // dang xem trang tin cu thi khong them tin moi vao trang do
+                    if(inside && pageRef.current <= 1){
                         addMessage({...m, createAt: m.createAt || now()});
                     }
                     loadConversations();
-                    console.log(JSON.stringify(res, null, 2));
                 }
                 if(res.status === "error"){
                     setMessages((prev)=>prev.filter((x:any)=>!x.tmp));
@@ -300,6 +299,10 @@ export function ChatProvider({children}: any){
         // chat 1-1 server khong gui lai cho nguoi gui, tai lai danh sach cuoc tro chuyen hien ra
         if(type !== 1){
             loadConversations();
+        }
+        // dang xem trang tin cu thi quay ve trang 1 de thay tin vua gui
+        if(pageRef.current > 1 && currentRef.current){
+            loadHistory(currentRef.current, 1);
         }
     }
 

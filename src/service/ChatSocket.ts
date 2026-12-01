@@ -101,7 +101,7 @@ function handleMessage(raw: string){
     }catch(e){
         if(DEBUG){
             console.log("Dữ liệu không phải JSON:", raw);
-        }
+        }return;
     }
     if(DEBUG){
         console.log("<-", res);
