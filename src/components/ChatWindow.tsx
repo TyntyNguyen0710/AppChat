@@ -54,7 +54,14 @@ export function ChatWindow() {
         <div className='d-flex flex-column vh-100'>
             <div className='border-bottom p-3 d-flex justify-content-between align-items-center'>
                 <div>
-                    <h5 className='mb-0'>{current.name}</h5>
+                    <h5 className='mb-0'>
+                        {current.name}
+                        {auth.user === chat.owner && current.type === 1 &&
+                        <span className="badge rounded-pill bg-info text-white ms-2">
+                            Chủ phòng
+                        </span>
+                    }
+                    </h5>
                     {current.type === 1 ? (
                         <small className='text-muted'>Phòng chat</small>
                     ) : (
@@ -72,7 +79,14 @@ export function ChatWindow() {
                 {chat.error && <div className='alert alert-danger'>{chat.error}</div>}
                 {chat.hasMore && (
                     <div className='text-center mb-2'>
-                        <button className='btn btn-sm btn-outline-primary' onClick={chat.loadMore}>Xem tin cũ hơn</button>
+                        <button className='btn btn-sm btn-outline-primary' onClick={chat.loadMore}>
+                            Xem tin cũ hơn</button>
+                    </div>
+                )}
+                {chat.hasNewer && (
+                    <div className='text-center mb-2'>
+                        <button className='btn btn-sm btn-outline-primary' onClick={chat.loadNewer}>
+                            Xem tin mới hơn</button>
                     </div>
                 )}
                 {chat.messages.map((m:any, index:number) => (
