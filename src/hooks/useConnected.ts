@@ -1,7 +1,6 @@
 import {useEffect, useState} from "react";
 import {isConnected, onClose, onOpen} from "../service/ChatSocket";
-
-// Cho biết đang kết nối tới server hay không
+// is connected?
 export function useConnected(){
     const [connected, setConnected] = useState(isConnected());
 
