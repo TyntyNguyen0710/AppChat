@@ -23,7 +23,7 @@ export function Sidebar(){
                 <div className='d-flex justify-content-between align-items-center'>
                     <div className='fw-bold'>{auth.user}</div>
                     <button className='btn btn-sm btn-light' onClick={handleLogout}>
-                        <i class="fa-solid fa-power-off"></i>
+                        <i className='fa-solid fa-power-off'></i>
                     </button>
                 </div>
             </div>

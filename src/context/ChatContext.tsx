@@ -16,6 +16,7 @@ export function ChatProvider({children}: any){
     const [online, setOnline] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const [showChat, setShowChat] = useState(false);
 
     // giu gia tri moi nhat de cac ham nhan du lieu tu server doc duoc (khong bi cu)
     const userRef = useRef(auth.user);
@@ -53,6 +54,9 @@ export function ChatProvider({children}: any){
 
     // chon cuoc tro chuyen va lay lich su, chon lai dung cuoc dang mo thi giu nguyen (tra ve false)
     const selectConversation = (item: any)=>{
+        if(item){
+            setShowChat(true);
+        }
         const cur = currentRef.current;
         if(item && cur && item.name === cur.name && item.type === cur.type){
             return false;
@@ -308,7 +312,7 @@ export function ChatProvider({children}: any){
 
     return(
         <ChatContext.Provider value={{conversations, current, messages, members, owner, hasMore, hasNewer, online, error, notice, setNotice,
-            selectConversation, newChat, checkOnline, createRoom, joinRoom, outRoom, loadMore, loadNewer, sendChat}}>
+            showChat, setShowChat, selectConversation, newChat, checkOnline, createRoom, joinRoom, outRoom, loadMore, loadNewer, sendChat}}>
             {children}
         </ChatContext.Provider>
     )
