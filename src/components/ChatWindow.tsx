@@ -53,8 +53,9 @@ export function ChatWindow() {
     return (
         <div className='d-flex flex-column vh-100'>
             <div className='border-bottom p-3 d-flex justify-content-between align-items-center'>
-                <button type='button' className='bg-transparent rounded-3 text-info d-md-none'>
-                    <i class="fa-solid fa-chevron-left"></i>
+                <button type='button' className='bg-transparent border-0 text-info d-md-none'
+                        onClick={()=>chat.setShowChat(false)}>
+                    <i className='fa-solid fa-chevron-left'></i>
                 </button>
                 <div>
                     <h5 className='mb-0'>
