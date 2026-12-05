@@ -164,9 +164,9 @@ const handleOutRoom = () => {
     };
     return (
         <>
-            <button className='btn btn-danger btn-sm'
+            <button className='btn btn-danger btn-sm rounded-2'
                 onClick={handleOpen}>
-                Rời phòng
+                    <i className='fa-solid fa-right-from-bracket'></i> Rời phòng
             </button>
             {isOpen && (
                 <ConfirmModal

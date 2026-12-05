@@ -53,6 +53,10 @@ export function ChatWindow() {
     return (
         <div className='d-flex flex-column vh-100'>
             <div className='border-bottom p-3 d-flex justify-content-between align-items-center'>
+                <button type='button' className='bg-transparent border-0 text-info d-md-none'
+                        onClick={()=>chat.setShowChat(false)}>
+                    <i className='fa-solid fa-chevron-left'></i>
+                </button>
                 <div>
                     <h5 className='mb-0'>
                         {current.name}
@@ -79,20 +83,20 @@ export function ChatWindow() {
                 {chat.error && <div className='alert alert-danger'>{chat.error}</div>}
                 {chat.hasMore && (
                     <div className='text-center mb-2'>
-                        <button className='btn btn-sm btn-outline-primary' onClick={chat.loadMore}>
+                        <button className='btn btn-sm btn-outline-secondary' onClick={chat.loadMore}>
                             Xem tin cũ hơn</button>
-                    </div>
-                )}
-                {chat.hasNewer && (
-                    <div className='text-center mb-2'>
-                        <button className='btn btn-sm btn-outline-primary' onClick={chat.loadNewer}>
-                            Xem tin mới hơn</button>
                     </div>
                 )}
                 {chat.messages.map((m:any, index:number) => (
                     <MessageItem key={index} message={m} isMe={m.name === auth.user} showName={current.type === 1} />
                 ))}
                 <div ref={bottomRef}></div>
+                {chat.hasNewer && (
+                    <div className='text-center mb-2'>
+                        <button className='btn btn-sm btn-outline-secondary' onClick={chat.loadNewer}>
+                            Xem tin mới hơn</button>
+                    </div>
+                )}
             </div>
 
             <div className='border-top p-3 d-flex gap-2'>

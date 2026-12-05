@@ -22,7 +22,9 @@ export function Sidebar(){
             <div className='p-3 bg-primary text-white'>
                 <div className='d-flex justify-content-between align-items-center'>
                     <div className='fw-bold'>{auth.user}</div>
-                    <button className='btn btn-sm btn-light' onClick={handleLogout}>Đăng xuất</button>
+                    <button className='btn btn-sm btn-light' onClick={handleLogout}>
+                        <i className='fa-solid fa-power-off'></i>
+                    </button>
                 </div>
             </div>
 
