@@ -28,14 +28,13 @@ export function ChatProvider({children}: any){
     const now = ()=>new Date().toLocaleString("sv-SE");
 
     const loadConversations = ()=>{
-        send("GET_USER_LIST");
+        send("GET_USER_LIST", {});
     }
 
-    // lay lich su tin nhan cua cuoc tro chuyen, moi trang 50 tin
+    // lay lich su tin nhan cua cuoc tro chuyen
     const loadHistory = (item: any, page: number)=>{
         pageRef.current = page;
-        if(page>=2) setHasNewer(true);
-        else setHasNewer(false);
+        setHasNewer(false);
         if(item.type === 1){
             send("GET_ROOM_CHAT_MES", {name: item.name, page: page});
         }else{
@@ -43,12 +42,28 @@ export function ChatProvider({children}: any){
         }
     }
 
-    // dua lich su vao khung chat: trang 1 thi thay the, trang sau thi them len dau
-    // -> Phân ra hiển thị mỗi trang 50 tin
+    // Trang đầu thay thế lịch sử hiện có; các trang cũ hơn được nối lên đầu.
     const saveHistory = (list: any[])=>{
         const sorted = [...list].sort((a:any, b:any)=>a.id - b.id);
         setHasMore(list.length >= 50);
-        setMessages(sorted);
+        setMessages((prev)=>{
+            if(pageRef.current <= 1){
+                return sorted;
+            }
+            const seen = new Set<any>();
+            return [...sorted, ...prev]
+                .filter((message:any)=>{
+                    if(message.id == null){
+                        return true;
+                    }
+                    if(seen.has(message.id)){
+                        return false;
+                    }
+                    seen.add(message.id);
+                    return true;
+                })
+                .sort((a:any, b:any)=>a.id - b.id);
+        });
         setError("");
     }
 

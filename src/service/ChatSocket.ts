@@ -1,5 +1,5 @@
 const URL = "wss://chat.longapp.io.vn/chat/chat";
-const DEBUG = true;
+const DEBUG = false;
 
 let socket: WebSocket | null = null;
 let connecting: Promise<void> | null = null;
