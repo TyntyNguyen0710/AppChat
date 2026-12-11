@@ -4,14 +4,14 @@ const pad= (n: number)=> String(n).padStart(2, "0");
 // Ngày giờ theo múi thời gian của người dùng
 export function nowUTC(): string{
     const d= new Date();
-    return `${d.getUTCFullYear()}-${d.getUTCMonth()+1}-${d.getUTCDate()+1} `
-        + `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+    return `${d.getUTCFullYear()}-${d.getUTCMonth()+1}-${d.getUTCDate()} `
+        + `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`
 }
 
 // Tách ngày giờ server trả về
 export function parseServerTime(value? : string): Date | null{
     if(!value) return null;
-    const [date, time]= value.split(" ");
+    const [date, time= ""]= value.split(" ");
     const [year, month, day]= date.split("-").map(Number);
     const [hour, minute, second]= time.split(":").map(Number);
     const d= new Date(Date.UTC(year, month-1, day, hour, minute, second || 0));
@@ -23,7 +23,7 @@ export function formatMessageTime(value?: string): string{
     const d= parseServerTime(value);
     if(!d) return "";
     return `${pad(d.getHours())}:${pad(d.getMinutes())} `
-        + `${pad(d.getDate())}:${pad(d.getMonth()+1)}:${d.getFullYear()}`
+        + `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`
 }
 
 // Format thời gian tin nhắn gừi đến cho sidebar
