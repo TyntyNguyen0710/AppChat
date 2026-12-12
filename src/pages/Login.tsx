@@ -11,6 +11,7 @@ export function Login(){
 
     useEffect(()=>{
         auth.clearMessage();
+        auth.startConnection().catch(()=>{});
     },[]);
 
     useEffect(()=>{

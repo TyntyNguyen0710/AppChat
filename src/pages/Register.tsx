@@ -11,6 +11,7 @@ export function Register(){
 
     useEffect(()=>{
         auth.clearMessage();
+        auth.startConnection().catch(()=>{});
     },[]);
 
     useEffect(()=>{

@@ -12,7 +12,7 @@ export function ChatProvider({children}: any){
     const [members, setMembers] = useState<any[]>([]);
     const [owner, setOwner]= useState("");
     const [hasMore, setHasMore] = useState(false);
-    const [hasNewer, setHasNewer] = useState(false);
+    const [isHistoryLoading, setIsHistoryLoading] = useState(false);
     const [online, setOnline] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
@@ -23,6 +23,8 @@ export function ChatProvider({children}: any){
     const currentRef = useRef<any>(null);
     const pageRef = useRef(1);
     const pendingUser = useRef("");
+    const historyRequestRef = useRef<any>(null);
+    const queuedHistoryRef = useRef<any>(null);
     userRef.current = auth.user;
 
     const now = ()=>new Date().toLocaleString("sv-SE");
@@ -31,23 +33,38 @@ export function ChatProvider({children}: any){
         send("GET_USER_LIST", {});
     }
 
-    // lay lich su tin nhan cua cuoc tro chuyen
-    const loadHistory = (item: any, page: number)=>{
+    const isSameConversation = (first: any, second: any)=>{
+        return first && second && first.name === second.name && first.type === second.type;
+    }
+
+    // moi luc chi gui mot request lich su de tranh response cu ghi de chat dang mo
+    const startHistoryRequest = (item: any, page: number)=>{
+        const event = item.type === 1 ? "GET_ROOM_CHAT_MES" : "GET_PEOPLE_CHAT_MES";
+        historyRequestRef.current = {item, page, event};
         pageRef.current = page;
-        setHasNewer(false);
-        if(item.type === 1){
-            send("GET_ROOM_CHAT_MES", {name: item.name, page: page});
-        }else{
-            send("GET_PEOPLE_CHAT_MES", {name: item.name, page: page});
+        setIsHistoryLoading(true);
+        if(!send(event, {name: item.name, page: page})){
+            historyRequestRef.current = null;
+            setIsHistoryLoading(false);
+            setError("Chưa kết nối được tới server");
         }
     }
 
+    // request den sau se doi request hien tai xu li xong
+    const loadHistory = (item: any, page: number)=>{
+        if(historyRequestRef.current){
+            queuedHistoryRef.current = {item, page};
+            return;
+        }
+        startHistoryRequest(item, page);
+    }
+
     // Trang đầu thay thế lịch sử hiện có; các trang cũ hơn được nối lên đầu.
-    const saveHistory = (list: any[])=>{
+    const saveHistory = (list: any[], page: number)=>{
         const sorted = [...list].sort((a:any, b:any)=>a.id - b.id);
         setHasMore(list.length >= 50);
         setMessages((prev)=>{
-            if(pageRef.current <= 1){
+            if(page <= 1){
                 return sorted;
             }
             const seen = new Set<any>();
@@ -67,6 +84,25 @@ export function ChatProvider({children}: any){
         setError("");
     }
 
+    const finishHistoryRequest = (event: string, handleResponse: (request: any)=>void)=>{
+        const request = historyRequestRef.current;
+        if(!request || request.event !== event){
+            return;
+        }
+        historyRequestRef.current = null;
+        setIsHistoryLoading(false);
+
+        if(isSameConversation(currentRef.current, request.item)){
+            handleResponse(request);
+        }
+
+        const queued = queuedHistoryRef.current;
+        queuedHistoryRef.current = null;
+        if(queued){
+            startHistoryRequest(queued.item, queued.page);
+        }
+    }
+
     // chon cuoc tro chuyen va lay lich su, chon lai dung cuoc dang mo thi giu nguyen (tra ve false)
     const selectConversation = (item: any)=>{
         if(item){
@@ -82,6 +118,7 @@ export function ChatProvider({children}: any){
         setMembers([]);
         setOwner(""); 
         setHasMore(false);
+        queuedHistoryRef.current = null;
         setOnline(false);
         setError("");
         if(item){
@@ -168,41 +205,37 @@ export function ChatProvider({children}: any){
                 }
             }),
             onEvent("GET_ROOM_CHAT_MES", (res)=>{
-                const cur = currentRef.current;
-                if(!cur || cur.type !== 1){
-                    return;
-                }
-                if(res.status === "success"){
-                    // phan hoi cua phong khac (da chuyen phong) thi bo qua
-                    if(cur.name !== res.data.name){
-                        return;
+                finishHistoryRequest("GET_ROOM_CHAT_MES", (request)=>{
+                    if(res.status === "success"){
+                        // response phai thuoc dung phong dang duoc request
+                        if(request.item.name !== res.data.name){
+                            return;
+                        }
+                        setOwner(res.data.own || "")
+                        setMembers(res.data.user || []);
+                        saveHistory(res.data.chatData || [], request.page);
                     }
-                    setOwner(res.data.own || "")
-                    setMembers(res.data.user || []);
-                    saveHistory(res.data.chatData || []);
-                }
-                if(res.status === "error"){
-                    setError(res.mes || "Không tải được tin nhắn");
-                }
+                    if(res.status === "error"){
+                        setError(res.mes || "Không tải được tin nhắn");
+                    }
+                });
             }),
             onEvent("GET_PEOPLE_CHAT_MES", (res)=>{
-                const me = userRef.current;
-                const cur = currentRef.current;
-                if(!cur || cur.type !== 0){
-                    return;
-                }
-                if(res.status === "success"){
-                    const list = res.data || [];
-                    // tin dau tien khong thuoc cuoc tro chuyen dang mo thi bo qua (phan hoi cu)
-                    const m = list[0];
-                    if(m && !((m.name === cur.name && m.to === me) || (m.name === me && m.to === cur.name))){
-                        return;
+                finishHistoryRequest("GET_PEOPLE_CHAT_MES", (request)=>{
+                    if(res.status === "success"){
+                        const list = res.data || [];
+                        const me = userRef.current;
+                        // response khong co ten nguoi chat khi danh sach rong, nen dung request da luu de doi chieu
+                        const m = list[0];
+                        if(m && !((m.name === request.item.name && m.to === me) || (m.name === me && m.to === request.item.name))){
+                            return;
+                        }
+                        saveHistory(list, request.page);
                     }
-                    saveHistory(list);
-                }
-                if(res.status === "error"){
-                    setError(res.mes || "Không tải được tin nhắn");
-                }
+                    if(res.status === "error"){
+                        setError(res.mes || "Không tải được tin nhắn");
+                    }
+                });
             }),
             onEvent("SEND_CHAT", (res)=>{
                 if(res.status === "success"){
@@ -224,7 +257,7 @@ export function ChatProvider({children}: any){
                     loadConversations();
                 }
                 if(res.status === "error"){
-                    setMessages((prev)=>prev.filter((x:any)=>!x.tmp));
+                    // server khong tra ma tin nhan, khong du thong tin de xoa dung mot tin tam
                     setError(res.mes || "Gửi tin nhắn thất bại");
                 }
             })
@@ -292,14 +325,12 @@ export function ChatProvider({children}: any){
     // xem tin cu hon (trang tiep theo)
     const loadMore = ()=>{
         if(currentRef.current){
-            loadHistory(currentRef.current, pageRef.current + 1);
-        }
-    }
-
-    // xem tin nhan moi hon
-    const loadNewer = ()=>{
-        if(currentRef.current && pageRef.current>1){
-            loadHistory(currentRef.current, pageRef.current - 1);
+            const requestedPage = Math.max(
+                pageRef.current,
+                historyRequestRef.current?.page || 1,
+                queuedHistoryRef.current?.page || 1
+            );
+            loadHistory(currentRef.current, requestedPage + 1);
         }
     }
 
@@ -326,8 +357,8 @@ export function ChatProvider({children}: any){
     }
 
     return(
-        <ChatContext.Provider value={{conversations, current, messages, members, owner, hasMore, hasNewer, online, error, notice, setNotice,
-            showChat, setShowChat, selectConversation, newChat, checkOnline, createRoom, joinRoom, outRoom, loadMore, loadNewer, sendChat}}>
+        <ChatContext.Provider value={{conversations, current, messages, members, owner, hasMore, isHistoryLoading, online, error, notice, setNotice,
+            showChat, setShowChat, selectConversation, newChat, checkOnline, createRoom, joinRoom, outRoom, loadMore, sendChat}}>
             {children}
         </ChatContext.Provider>
     )
