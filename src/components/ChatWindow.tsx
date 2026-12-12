@@ -83,20 +83,14 @@ export function ChatWindow() {
                 {chat.error && <div className='alert alert-danger'>{chat.error}</div>}
                 {chat.hasMore && (
                     <div className='text-center mb-2'>
-                        <button className='btn btn-sm btn-outline-secondary' onClick={chat.loadMore}>
-                            Xem tin cũ hơn</button>
+                        <button className='btn btn-sm btn-outline-secondary' onClick={chat.loadMore} disabled={chat.isHistoryLoading}>
+                            {chat.isHistoryLoading ? 'Đang tải...' : 'Xem tin cũ hơn'}</button>
                     </div>
                 )}
                 {chat.messages.map((m:any, index:number) => (
                     <MessageItem key={index} message={m} isMe={m.name === auth.user} showName={current.type === 1} />
                 ))}
                 <div ref={bottomRef}></div>
-                {chat.hasNewer && (
-                    <div className='text-center mb-2'>
-                        <button className='btn btn-sm btn-outline-secondary' onClick={chat.loadNewer}>
-                            Xem tin mới hơn</button>
-                    </div>
-                )}
             </div>
 
             <div className='border-top p-3 d-flex gap-2'>

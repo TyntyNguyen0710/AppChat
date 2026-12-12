@@ -1,5 +1,5 @@
 import {createContext, useContext, useEffect, useRef, useState} from "react";
-import {connect, isConnected, onEvent, onOpen, send} from "../service/ChatSocket";
+import {connect, disconnect, isConnected, onEvent, onOpen, send} from "../service/ChatSocket";
 
 const AuthContext = createContext<any>(null);
 
@@ -12,6 +12,11 @@ export function AuthProvider({children}: any){
     const pendingUser = useRef("");
 
     useEffect(()=>{
+        const clearSession = ()=>{
+            sessionStorage.removeItem("session");
+            pendingUser.current = "";
+        }
+
         const saveSession = (code: string)=>{
             sessionStorage.setItem("session", JSON.stringify({user: pendingUser.current, code: code}));
         }
@@ -24,15 +29,28 @@ export function AuthProvider({children}: any){
             setError("");
         }
 
-        // co phien luu thi RE_LOGIN
+        // session luu tren trinh duyet co the bi loi, can kiem tra truoc khi dung
         const restore = ()=>{
             const saved = sessionStorage.getItem("session");
             if(!saved){
+                setRestoring(false);
                 return;
             }
-            const session = JSON.parse(saved);
-            pendingUser.current = session.user;
-            send("RE_LOGIN", {user: session.user, code: session.code});
+            try{
+                const session = JSON.parse(saved);
+                if(typeof session.user !== "string" || typeof session.code !== "string" || !session.user || !session.code){
+                    throw new Error("Invalid saved session");
+                }
+                pendingUser.current = session.user;
+                if(!send("RE_LOGIN", {user: session.user, code: session.code})){
+                    setRestoring(false);
+                }
+            }catch{
+                clearSession();
+                setUser("");
+                setIsLogin(false);
+                setRestoring(false);
+            }
         }
 
         const offs = [ 
@@ -60,14 +78,19 @@ export function AuthProvider({children}: any){
                 if(res.status === "success"){
                     loginOk(res.data.RE_LOGIN_CODE);
                 }else{
-                    sessionStorage.removeItem("session");
+                    clearSession();
                     setUser("");
                     setIsLogin(false);
                     setRestoring(false);
                 }
             })
         ];
-        connect().catch(()=>{});
+        connect().catch(()=>{
+            setRestoring(false);
+            if(sessionStorage.getItem("session")){
+                setError("Không thể kết nối tới server chat");
+            }
+        });
         if(isConnected()){
             restore();
         }
@@ -96,6 +119,7 @@ export function AuthProvider({children}: any){
 
     const logout = ()=>{
         send("LOGOUT");
+        disconnect();
         sessionStorage.removeItem("session");
         pendingUser.current = "";
         setUser("");
@@ -104,7 +128,7 @@ export function AuthProvider({children}: any){
     }
 
     return(
-        <AuthContext.Provider value={{user, isLogin, restoring, error, success, setError: showError, clearMessage, register, login, logout}}>
+        <AuthContext.Provider value={{user, isLogin, restoring, error, success, setError: showError, clearMessage, startConnection: connect, register, login, logout}}>
             {children}
         </AuthContext.Provider>
     )
